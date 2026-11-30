@@ -64,7 +64,10 @@ h1{font-family:var(--display);font-weight:500;color:var(--gold);font-size:clamp(
 }
 #player{position:fixed;inset:0;z-index:30;background:#000;display:flex;align-items:center;justify-content:center}
 #player video{width:100%;max-height:100%}
-#player .close{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px))}
+#player .close{position:absolute;z-index:2;top:calc(14px + env(safe-area-inset-top,0px));left:max(14px,env(safe-area-inset-left,0px));
+  display:inline-flex;align-items:center;gap:8px;font:500 17px var(--display);color:#1a1205;background:var(--gold);border:0;border-radius:999px;
+  padding:10px 20px 10px 14px;box-shadow:0 4px 18px rgba(0,0,0,.6);cursor:pointer}
+#player .close svg{width:20px;height:20px}
 @media (prefers-reduced-motion:no-preference){.status{transition:border-color .3s}}
 
 /* ---------- cover ---------- */
@@ -224,7 +227,7 @@ h1{font-family:var(--display);font-weight:500;color:var(--gold);font-size:clamp(
 
 <div id="player" hidden>
   <video id="playerVideo" controls playsinline></video>
-  <button class="ghost close" id="closePlayer" type="button">ปิด</button>
+  <button class="close" id="closePlayer" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>กลับ</button>
 </div>
 
 <video id="arvid" playsinline webkit-playsinline crossorigin="anonymous" preload="none" style="display:none"></video>
@@ -389,20 +392,35 @@ function openPlayer(src, at){
   vid.pause();
   const p = $("playerVideo"); p.src = src; p.currentTime = at || 0;
   $("player").hidden = false; p.play().catch(()=>{});
-  // iPhone: only the native player can go full screen
+  // full screen the whole player (video + back button), not the bare video,
+  // so the back button stays on screen. Phones without that (iPhone) keep the
+  // player filling the page with the back button on top.
+  const box = $("player");
   try {
-    if (p.requestFullscreen) p.requestFullscreen().catch(()=>{});
-    else if (p.webkitEnterFullscreen) p.webkitEnterFullscreen();
+    if (box.requestFullscreen) box.requestFullscreen().catch(()=>{});
+    else if (box.webkitRequestFullscreen) box.webkitRequestFullscreen();
   } catch(e){}
 }
-$("closePlayer").addEventListener("click", () => {
+function closePlayer(){
+  if ($("player").hidden) return;
   const p = $("playerVideo"); p.pause(); $("player").hidden = true;
+  try {
+    if (document.fullscreenElement) document.exitFullscreen().catch(()=>{});
+    else if (document.webkitFullscreenElement) document.webkitExitFullscreen();
+  } catch(e){}
   // back in AR with the marker still in view: carry on from the same point
   if (tracking >= 0 && tracking === current) {
     vid.currentTime = p.currentTime; vid.muted = muted; vid.play().catch(()=>{});
     $("fullBtn").hidden = false;
   }
-});
+}
+$("closePlayer").addEventListener("click", closePlayer);
+// leaving full screen (Esc, back gesture, iPhone "Done") also closes the player
+document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) closePlayer(); });
+document.addEventListener("webkitfullscreenchange", () => { if (!document.webkitFullscreenElement) closePlayer(); });
+$("playerVideo").addEventListener("webkitendfullscreen", closePlayer);
+// Esc on a computer keyboard also goes back
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closePlayer(); });
 
 function fillGrid(){
   TARGETS.forEach((t) => {
