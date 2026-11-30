@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>สัตตมหาสถาน AR</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500&family=Noto+Sans+Thai:wght@400;600&display=swap">
+<script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+<style>
+:root{
+  /* layout: full-screen camera, gold-on-night-blue overlay panels like the printed guide */
+  --night:#0b1626; --panel:rgba(11,22,38,.86); --gold:#e2b75a; --gold-soft:#f3dca0; --cyan:#5fd6e0; --text:#eef3f8; --muted:#9fb2c6;
+  --display:"Mitr","Noto Sans Thai",system-ui,sans-serif; --body:"Noto Sans Thai",system-ui,sans-serif;
+  color-scheme:dark;
+}
+html,body{margin:0;height:100%;background:var(--night);color:var(--text);font-family:var(--body);overflow:hidden}
+#scene-wrap{position:fixed;inset:0}
+.overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+  padding:calc(24px + env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));
+  background:radial-gradient(120% 80% at 50% 0%,#1b3350 0%,var(--night) 70%);text-align:center;z-index:20;overflow-y:auto}
+[hidden]{display:none!important}
+h1{font-family:var(--display);font-weight:500;color:var(--gold);font-size:clamp(28px,8vw,44px);line-height:1.15;margin:0;text-wrap:balance}
+.sub{color:var(--gold-soft);margin:0;font-size:15px}
+.lead{max-width:34ch;color:var(--muted);margin:0;line-height:1.6}
+.btn{font:500 18px var(--display);color:var(--night);background:var(--gold);border:0;border-radius:999px;padding:14px 34px;cursor:pointer}
+.btn:focus-visible,.ghost:focus-visible,.chip:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
+.ghost{font:500 15px var(--display);color:var(--gold-soft);background:transparent;border:1px solid rgba(226,183,90,.5);border-radius:999px;padding:10px 22px;cursor:pointer}
+.legend{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.dot{width:10px;height:10px;border-radius:50%}
+.hud{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;flex-direction:column;align-items:center;gap:10px;
+  padding:12px max(16px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));
+  background:linear-gradient(to top,rgba(11,22,38,.92),rgba(11,22,38,0))}
+.status{font:500 15px var(--display);background:var(--panel);border:1px solid rgba(95,214,224,.45);border-radius:14px;padding:10px 16px;max-width:100%;text-align:center}
+.status b{color:var(--gold)}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.top{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));z-index:10}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;width:min(720px,100%);text-align:left}
+.group-title{font:500 16px var(--display);color:var(--gold);width:min(720px,100%);text-align:left;margin:6px 0 -4px;display:flex;align-items:center;gap:8px}
+.chip{display:flex;flex-direction:column;gap:4px;background:var(--panel);border:1px solid rgba(226,183,90,.28);border-radius:12px;padding:10px 12px;color:var(--text);font:14px var(--body);cursor:pointer;text-align:left}
+.chip small{color:var(--muted)}
+#player{position:fixed;inset:0;z-index:30;background:#000;display:flex;align-items:center;justify-content:center}
+#player video{width:100%;max-height:100%}
+#player .close{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px))}
+@media (prefers-reduced-motion:no-preference){.status{transition:border-color .3s}}
+</style>
+</head>
+<body>
+
+<div id="scene-wrap"></div>
+
+<section class="overlay" id="intro">
+  <p class="sub">โครงการสัตตมหาสถาน Muralverse AR Animation</p>
+  <h1>สัตตมหาสถาน<br>ณ วัดเจ็ดยอด</h1>
+  <p class="lead">ส่องกล้องไปที่มาร์คเกอร์ของแต่ละสัปดาห์ หน้าคู่มือภาพการ์ตูนจะเปิดแอนิเมชัน ส่วนภาพถ่ายสถานที่จริงจะเปิดวิดีโอสถานที่จริง</p>
+  <div class="legend">
+    <span><i class="dot" style="background:var(--gold)"></i>มาร์คเกอร์คู่มือ = แอนิเมชัน</span>
+    <span><i class="dot" style="background:var(--cyan)"></i>มาร์คเกอร์ภาพจริง = วิดีโอสถานที่จริง</span>
+  </div>
+  <button class="btn" id="startBtn" type="button">เริ่มส่อง AR</button>
+  <button class="ghost" id="listBtn" type="button">ดูวิดีโอทั้งหมดโดยไม่ใช้กล้อง</button>
+  <p class="lead" id="loadNote" style="font-size:13px">กด “เริ่มส่อง AR” แล้วอนุญาตให้ใช้กล้อง</p>
+</section>
+
+<section class="overlay" id="list" hidden>
+  <h1 style="font-size:28px">วิดีโอทั้ง 7 สัปดาห์</h1>
+  <div class="group-title"><i class="dot" style="background:var(--gold)"></i>แอนิเมชัน</div>
+  <div class="grid" id="gridAnim"></div>
+  <div class="group-title"><i class="dot" style="background:var(--cyan)"></i>สถานที่จริง</div>
+  <div class="grid" id="gridReal"></div>
+  <button class="ghost" id="backBtn" type="button">กลับ</button>
+</section>
+
+<div class="hud" id="hud" hidden>
+  <div class="status" id="status">กำลังค้นหามาร์คเกอร์…</div>
+  <div class="row">
+    <button class="ghost" id="soundBtn" type="button">ปิดเสียง</button>
+    <button class="ghost" id="fullBtn" type="button" hidden>ดูเต็มจอ</button>
+  </div>
+</div>
+<div class="top" id="topbar" hidden><button class="ghost" id="stopBtn" type="button">หยุดกล้อง</button></div>
+
+<div id="player" hidden>
+  <video id="playerVideo" controls playsinline></video>
+  <button class="ghost close" id="closePlayer" type="button">ปิด</button>
+</div>
+
+<video id="arvid" playsinline webkit-playsinline crossorigin="anonymous" preload="none" style="display:none"></video>
+
+<script>
+const WEEKS = [
+  ["พระมหาโพธิบัลลังก์","สถานที่แห่งการตรัสรู้"],
+  ["อนิมิสเจดีย์","การเพ่งมองต้นพระศรีมหาโพธิ์"],
+  ["รัตนจงกรมเจดีย์","ทางจงกรมแก้ว"],
+  ["รัตนฆรเจดีย์","เรือนแก้วแห่งพระอภิธรรม"],
+  ["อชปาลนิโครธเจดีย์","ใต้ร่มไม้ไทรและคำถามของพราหมณ์"],
+  ["มุจจลินทเจดีย์","พญานาคปกป้องพระพุทธเจ้า"],
+  ["ราชายตนะเจดีย์","จุดเริ่มต้นของอุบาสกคู่แรก"]
+];
+// target index order in targets.mind: 0-6 = guide pages (animation), 7-13 = real photos
+const TARGETS = [];
+for (let i = 0; i < 7; i++) TARGETS.push({ week: i + 1, kind: "anim", src: "video/anim" + (i + 1) + ".mp4" });
+for (let i = 0; i < 7; i++) TARGETS.push({ week: i + 1, kind: "real", src: "video/real" + (i + 1) + ".mp4" });
+// aspect (height/width) of each marker image, so the video sits on the picture
+const ASPECT = [1032/1834,1032/1834,1032/1834,1032/1834,1032/1834,1032/1834,1032/1834, 1024/917,1024/917,1024/917,1024/917,1024/917,1024/917, 1024/1834];
+
+const $ = (id) => document.getElementById(id);
+const vid = $("arvid");
+let current = -1, muted = false, sceneEl = null;
+
+function label(t){ return "สัปดาห์ที่ " + t.week + " · " + WEEKS[t.week-1][0]; }
+
+function buildScene(){
+  const wrap = $("scene-wrap");
+  let html = '<a-scene mindar-image="imageTargetSrc: targets.mind; maxTrack: 1; uiScanning: no; uiLoading: no; filterMinCF: 0.0001; filterBeta: 0.001" color-space="sRGB" renderer="colorManagement: true; physicallyCorrectLights: true" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false" embedded style="position:absolute;inset:0">';
+  html += '<a-camera position="0 0 0" look-controls="enabled: false"></a-camera>';
+  for (let i = 0; i < TARGETS.length; i++) {
+    // video plane: full marker width, 16:9, centred on the marker
+    html += '<a-entity mindar-image-target="targetIndex: ' + i + '" id="t' + i + '">' +
+            '<a-video src="#arvid" width="1" height="0.5625" position="0 0 0.01" visible="false"></a-video></a-entity>';
+  }
+  html += '</a-scene>';
+  wrap.innerHTML = html;
+  sceneEl = wrap.querySelector("a-scene");
+  for (let i = 0; i < TARGETS.length; i++) {
+    const ent = $("t" + i);
+    ent.addEventListener("targetFound", () => onFound(i));
+    ent.addEventListener("targetLost", () => onLost(i));
+  }
+  sceneEl.addEventListener("arError", () => setStatus("เปิดกล้องไม่ได้ ตรวจสอบว่าอนุญาตให้ใช้กล้องแล้ว และเปิดผ่าน https"));
+  sceneEl.addEventListener("arReady", () => setStatus("ส่องกล้องไปที่มาร์คเกอร์ของสัปดาห์ใดก็ได้"));
+}
+
+function setStatus(html){ $("status").innerHTML = html; }
+
+function onFound(i){
+  const t = TARGETS[i];
+  document.querySelectorAll("a-video").forEach(v => v.setAttribute("visible","false"));
+  $("t" + i).querySelector("a-video").setAttribute("visible","true");
+  if (current !== i) { vid.src = t.src; vid.currentTime = 0; current = i; }
+  vid.muted = muted;
+  vid.play().catch(() => { vid.muted = true; vid.play().catch(()=>{}); });
+  $("status").style.borderColor = t.kind === "anim" ? "var(--gold)" : "var(--cyan)";
+  setStatus("<b>" + (t.kind === "anim" ? "แอนิเมชัน" : "สถานที่จริง") + "</b> · " + label(t));
+  $("fullBtn").hidden = false;
+}
+function onLost(i){
+  if (current === i) { vid.pause(); }
+  $("status").style.borderColor = "";
+  setStatus("กำลังค้นหามาร์คเกอร์…");
+  $("fullBtn").hidden = true;
+}
+
+$("startBtn").addEventListener("click", () => {
+  // unlock playback with sound inside the tap (required on iPhone)
+  vid.muted = true; vid.play().catch(()=>{}); vid.pause(); vid.muted = false;
+  $("intro").hidden = true; $("hud").hidden = false; $("topbar").hidden = false;
+  setStatus("กำลังโหลดระบบจับภาพ…");
+  buildScene();
+});
+$("stopBtn").addEventListener("click", () => {
+  try { sceneEl && sceneEl.systems["mindar-image-system"].stop(); } catch(e){}
+  vid.pause(); $("scene-wrap").innerHTML = ""; current = -1;
+  $("hud").hidden = true; $("topbar").hidden = true; $("intro").hidden = false;
+});
+$("soundBtn").addEventListener("click", () => {
+  muted = !muted; vid.muted = muted; $("soundBtn").textContent = muted ? "เปิดเสียง" : "ปิดเสียง";
+});
+$("fullBtn").addEventListener("click", () => { if (current >= 0) openPlayer(TARGETS[current].src, vid.currentTime); });
+
+function openPlayer(src, at){
+  vid.pause();
+  const p = $("playerVideo"); p.src = src; p.currentTime = at || 0;
+  $("player").hidden = false; p.play().catch(()=>{});
+}
+$("closePlayer").addEventListener("click", () => { const p = $("playerVideo"); p.pause(); $("player").hidden = true; });
+
+function fillGrid(){
+  TARGETS.forEach((t) => {
+    const b = document.createElement("button");
+    b.className = "chip"; b.type = "button";
+    const s1 = document.createElement("span"); s1.textContent = "สัปดาห์ที่ " + t.week + " " + WEEKS[t.week-1][0];
+    const s2 = document.createElement("small"); s2.textContent = WEEKS[t.week-1][1];
+    b.append(s1, s2);
+    b.addEventListener("click", () => openPlayer(t.src, 0));
+    $(t.kind === "anim" ? "gridAnim" : "gridReal").appendChild(b);
+  });
+}
+fillGrid();
+$("listBtn").addEventListener("click", () => { $("intro").hidden = true; $("list").hidden = false; });
+$("backBtn").addEventListener("click", () => { $("list").hidden = true; $("intro").hidden = false; });
+</script>
+</body>
+</html>
