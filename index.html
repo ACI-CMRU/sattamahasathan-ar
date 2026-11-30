@@ -259,29 +259,21 @@ let current = -1, muted = false, sceneEl = null, needTapForSound = false, soundU
 function unlockSound(){
   if (soundUnlocked) return;
   soundUnlocked = true;
-  if (tracking >= 0) {
-    // a clip is already on screen: just turn its sound on inside this tap
-    vid.muted = false;
-    vid.play().catch(() => { soundUnlocked = false; });
-    return;
-  }
-  // play a short silent clip with sound on, inside the tap, and let it really
-  // start before pausing: iPhone (and LINE's browser) only then counts the
-  // video as allowed to play sound for every clip that follows
-  vid.src = "video/unlock.mp4"; current = -1;
+  const hadSrc = vid.getAttribute("src");
+  if (!hadSrc) vid.src = TARGETS[0].src;
   vid.muted = false;
   const p = vid.play();
-  if (p && p.then) p.then(() => { if (tracking < 0) vid.pause(); }).catch(() => { soundUnlocked = false; });
+  if (tracking < 0) vid.pause(); // stop at once so nothing is heard on the cover
+  if (p && p.catch) p.catch((e) => { if (!e || e.name !== "AbortError") soundUnlocked = false; });
+  if (!hadSrc) current = -1;
 }
 function onAnyTap(e){
   if (e && e.target && e.target.closest && e.target.closest("#soundBtn")) return;
-  if (needTapForSound && !muted) {
-    needTapForSound = false; soundUnlocked = false;
-    unlockSound();
-    $("soundBtn").textContent = "ปิดเสียง";
-    return;
-  }
   unlockSound();
+  if (needTapForSound && !muted) {
+    needTapForSound = false; vid.muted = false;
+    if (tracking >= 0) { vid.play().catch(()=>{}); setStatus(statusFor(TARGETS[tracking])); }
+  }
 }
 document.addEventListener("pointerdown", onAnyTap, true);
 document.addEventListener("touchend", onAnyTap, true);
@@ -322,11 +314,8 @@ function onFound(i){
   vid.muted = muted;
   vid.play().catch(() => {
     // the browser refused sound without a tap: play silently, the next tap anywhere turns sound on
-    // the browser refused sound (only happens on a page reloaded after a
-    // rotation, with no tap yet): keep the picture going and let any touch,
-    // or the sound button, turn sound on. No message on screen.
     vid.muted = true; vid.play().catch(()=>{}); needTapForSound = true;
-    $("soundBtn").textContent = "เปิดเสียง";
+    setStatus("<b>แตะหน้าจอ 1 ครั้งเพื่อเปิดเสียง</b>");
   });
   $("status").style.borderColor = t.kind === "anim" ? "var(--gold)" : "var(--cyan)";
   setStatus("<b>" + (t.kind === "anim" ? "แอนิเมชัน" : "สถานที่จริง") + "</b> · " + label(t));
