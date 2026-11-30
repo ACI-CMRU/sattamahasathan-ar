@@ -155,17 +155,46 @@ function onLost(i){
   $("fullBtn").hidden = true;
 }
 
+function startAR(){
+  $("intro").hidden = true; $("hud").hidden = false; $("topbar").hidden = false;
+  setStatus("กำลังโหลดระบบจับภาพ…");
+  wasPortrait = innerHeight > innerWidth;
+  buildScene();
+}
 $("startBtn").addEventListener("click", () => {
   // unlock playback with sound inside the tap (required on iPhone)
   vid.muted = true; vid.play().catch(()=>{}); vid.pause(); vid.muted = false;
-  $("intro").hidden = true; $("hud").hidden = false; $("topbar").hidden = false;
-  setStatus("กำลังโหลดระบบจับภาพ…");
-  buildScene();
+  startAR();
 });
+// came back from a rotation reload: resume scanning, sound off until tapped
+if (location.hash === "#scan") {
+  history.replaceState(null, "", location.pathname);
+  muted = true; $("soundBtn").textContent = "เปิดเสียง";
+  setTimeout(startAR, 0);
+}
+// Rotating the phone changes the camera frame's shape; MindAR keeps the old
+// one and leaves a gap, so rebuild the AR view once the rotation settles.
+let wasPortrait = innerHeight > innerWidth, rotateTimer = null;
+function onViewportChange(){
+  clearTimeout(rotateTimer);
+  rotateTimer = setTimeout(() => {
+    const portrait = innerHeight > innerWidth;
+    if (portrait === wasPortrait) return;
+    wasPortrait = portrait;
+    if (!sceneEl) return;
+    // a fresh page is the only reliable way to re-open the camera at the new shape
+    vid.pause(); setStatus("กำลังปรับภาพตามการหมุนจอ…");
+    location.replace(location.pathname + "#scan");
+    location.reload();
+  }, 700);
+}
+window.addEventListener("resize", onViewportChange);
+window.addEventListener("orientationchange", onViewportChange);
+
 $("stopBtn").addEventListener("click", () => {
-  try { sceneEl && sceneEl.systems["mindar-image-system"].stop(); } catch(e){}
-  vid.pause(); $("scene-wrap").innerHTML = ""; current = -1;
-  $("hud").hidden = true; $("topbar").hidden = true; $("intro").hidden = false;
+  vid.pause();
+  location.replace(location.pathname);
+  location.reload();
 });
 $("soundBtn").addEventListener("click", () => {
   muted = !muted; vid.muted = muted; $("soundBtn").textContent = muted ? "เปิดเสียง" : "ปิดเสียง";
