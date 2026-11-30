@@ -47,23 +47,115 @@ h1{font-family:var(--display);font-weight:500;color:var(--gold);font-size:clamp(
 #player video{width:100%;max-height:100%}
 #player .close{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px))}
 @media (prefers-reduced-motion:no-preference){.status{transition:border-color .3s}}
+
+/* ---------- cover ---------- */
+.cover{justify-content:flex-end;gap:0;padding:0;background:var(--night);overflow:hidden auto}
+.cover-art{position:absolute;top:0;left:0;right:0;bottom:26%;background:url("cover.jpg") center top/cover no-repeat;transform-origin:50% 30%}
+.cover-shade{position:absolute;inset:0;background:
+  linear-gradient(to bottom,rgba(11,22,38,.55) 0%,rgba(11,22,38,0) 14%,rgba(11,22,38,0) 46%,rgba(11,22,38,.78) 62%,var(--night) 74%),
+  radial-gradient(120% 70% at 50% 30%,rgba(0,0,0,0) 40%,rgba(5,10,20,.55) 100%)}
+.cover-top{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;z-index:2;
+  padding:calc(14px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}
+.pill{display:inline-flex;align-items:center;gap:8px;font:500 12px var(--display);letter-spacing:.08em;color:var(--text);
+  background:rgba(11,22,38,.55);border:1px solid rgba(95,214,224,.45);border-radius:999px;padding:6px 12px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.pill i{width:8px;height:8px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px var(--cyan)}
+.org{font:500 12px var(--display);letter-spacing:.14em;color:var(--gold-soft);text-shadow:0 1px 6px rgba(0,0,0,.7)}
+.reticle{position:absolute;left:50%;top:9%;width:min(58vw,280px);aspect-ratio:1/1;transform:translateX(-50%);z-index:1;pointer-events:none}
+.reticle b{position:absolute;width:28px;height:28px;border:3px solid var(--gold);filter:drop-shadow(0 0 6px rgba(226,183,90,.8))}
+.reticle b:nth-child(1){top:0;left:0;border-right:0;border-bottom:0;border-top-left-radius:10px}
+.reticle b:nth-child(2){top:0;right:0;border-left:0;border-bottom:0;border-top-right-radius:10px}
+.reticle b:nth-child(3){bottom:0;left:0;border-right:0;border-top:0;border-bottom-left-radius:10px}
+.reticle b:nth-child(4){bottom:0;right:0;border-left:0;border-top:0;border-bottom-right-radius:10px}
+.reticle .scan{position:absolute;left:6%;right:6%;top:8%;height:2px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);box-shadow:0 0 14px 2px rgba(95,214,224,.7);opacity:.9}
+.cover-body{position:relative;z-index:2;width:100%;max-width:560px;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;
+  padding:0 max(20px,env(safe-area-inset-right,0px)) calc(22px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px))}
+.eyebrow{display:flex;align-items:center;gap:10px;font:400 13px var(--display);letter-spacing:.06em;color:var(--gold-soft);margin:0}
+.eyebrow::before,.eyebrow::after{content:"";width:28px;height:1px;background:linear-gradient(90deg,transparent,var(--gold))}
+.eyebrow::after{transform:scaleX(-1)}
+.cover h1{font-size:clamp(44px,13vw,72px);line-height:1.02;letter-spacing:-.01em;
+  background:linear-gradient(180deg,#fff3cf 0%,var(--gold) 55%,#b9873a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 4px 18px rgba(226,183,90,.35))}
+.place{margin:-6px 0 0;font:400 17px var(--display);color:var(--text)}
+.place span{color:var(--muted);font-size:14px}
+.seals{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:2px 0}
+.seals span{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:500 13px var(--display);color:var(--gold-soft);
+  border:1px solid rgba(226,183,90,.55);background:rgba(11,22,38,.6)}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+.mode{display:flex;flex-direction:column;gap:2px;text-align:left;padding:11px 12px;border-radius:14px;background:rgba(11,22,38,.72);
+  border:1px solid rgba(226,183,90,.4);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.mode.real{border-color:rgba(95,214,224,.45)}
+.mode small{font:400 12px var(--body);color:var(--muted)}
+.mode strong{font:500 15px var(--display);color:var(--gold)}
+.mode.real strong{color:var(--cyan)}
+.cta{display:inline-flex;align-items:center;justify-content:center;gap:10px;width:100%;font:500 19px var(--display);color:#1a1205;
+  background:linear-gradient(180deg,#f6d98d,var(--gold) 60%,#c99643);border:0;border-radius:16px;padding:16px 20px;cursor:pointer;
+  box-shadow:0 0 0 1px rgba(255,236,180,.5) inset,0 10px 30px -6px rgba(226,183,90,.65)}
+.cta svg{width:22px;height:22px}
+.cta:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
+.textlink{background:none;border:0;color:var(--gold-soft);font:400 14px var(--display);text-decoration:underline;text-underline-offset:4px;cursor:pointer;padding:4px}
+.fine{margin:0;font-size:12px;color:var(--muted)}
+@media (min-aspect-ratio:1/1){
+  .cover-art{bottom:0;background-position:right top;background-size:auto 100%}
+  .cover-shade{background:linear-gradient(90deg,var(--night) 0%,var(--night) 38%,rgba(11,22,38,.4) 62%,rgba(11,22,38,0) 80%)}
+  .cover{justify-content:flex-start;align-items:flex-start}
+  .cover-body{margin:auto 0;max-width:520px;padding-top:calc(56px + env(safe-area-inset-top,0px));padding-left:max(6vw,env(safe-area-inset-left,0px));align-items:flex-start;text-align:left}
+  .eyebrow::before{display:none}
+  .seals{justify-content:flex-start}
+  .reticle{left:auto;right:6vw;transform:none;top:16%}
+}
+@media (min-aspect-ratio:1/1) and (max-height:560px){
+  .cover-body{gap:8px;max-width:440px;padding-top:calc(48px + env(safe-area-inset-top,0px))}
+  .cover h1{font-size:44px}
+  .seals,.fine,.eyebrow{display:none}
+  .mode{padding:8px 10px}
+  .cta{padding:12px 18px;font-size:17px}
+  .reticle{display:none}
+}
+@media (prefers-reduced-motion:no-preference){
+  .cover-art{animation:drift 24s ease-in-out infinite alternate}
+  .reticle .scan{animation:scan 2.8s ease-in-out infinite}
+  .pill i{animation:blink 1.6s ease-in-out infinite}
+  .cta{animation:glow 2.6s ease-in-out infinite}
+  .cover-body>*{animation:rise .7s cubic-bezier(.2,.7,.2,1) both}
+  .cover-body>*:nth-child(2){animation-delay:.06s}.cover-body>*:nth-child(3){animation-delay:.12s}
+  .cover-body>*:nth-child(4){animation-delay:.18s}.cover-body>*:nth-child(5){animation-delay:.24s}
+  .cover-body>*:nth-child(6){animation-delay:.3s}
+}
+@keyframes drift{from{transform:scale(1.04)}to{transform:scale(1.12) translateY(-1.5%)}}
+@keyframes scan{0%{top:8%;opacity:0}15%{opacity:.9}85%{opacity:.9}100%{top:92%;opacity:0}}
+@keyframes blink{50%{opacity:.35}}
+@keyframes glow{50%{box-shadow:0 0 0 1px rgba(255,236,180,.5) inset,0 12px 40px -4px rgba(226,183,90,.95)}}
+@keyframes rise{from{opacity:.001;transform:translateY(14px)}to{opacity:1;transform:none}}
 </style>
 </head>
 <body>
 
 <div id="scene-wrap"></div>
 
-<section class="overlay" id="intro">
-  <p class="sub">โครงการสัตตมหาสถาน Muralverse AR Animation</p>
-  <h1>สัตตมหาสถาน<br>ณ วัดเจ็ดยอด</h1>
-  <p class="lead">ส่องกล้องไปที่มาร์คเกอร์ของแต่ละสัปดาห์ หน้าคู่มือภาพการ์ตูนจะเปิดแอนิเมชัน ส่วนภาพถ่ายสถานที่จริงจะเปิดวิดีโอสถานที่จริง</p>
-  <div class="legend">
-    <span><i class="dot" style="background:var(--gold)"></i>มาร์คเกอร์คู่มือ = แอนิเมชัน</span>
-    <span><i class="dot" style="background:var(--cyan)"></i>มาร์คเกอร์ภาพจริง = วิดีโอสถานที่จริง</span>
+<section class="overlay cover" id="intro">
+  <div class="cover-art" aria-hidden="true"></div>
+  <div class="cover-shade" aria-hidden="true"></div>
+  <div class="reticle" aria-hidden="true"><b></b><b></b><b></b><b></b><i class="scan"></i></div>
+  <div class="cover-top">
+    <span class="pill"><i></i>MURALVERSE AR</span>
+    <span class="org">ACI · CMRU</span>
   </div>
-  <button class="btn" id="startBtn" type="button">เริ่มส่อง AR</button>
-  <button class="ghost" id="listBtn" type="button">ดูวิดีโอทั้งหมดโดยไม่ใช้กล้อง</button>
-  <p class="lead" id="loadNote" style="font-size:13px">กด “เริ่มส่อง AR” แล้วอนุญาตให้ใช้กล้อง</p>
+  <div class="cover-body">
+    <p class="eyebrow">พุทธคยาจำลองแห่งล้านนา</p>
+    <h1>สัตตมหาสถาน</h1>
+    <p class="place">ณ วัดเจ็ดยอด เชียงใหม่ <span>· 7 สัปดาห์หลังการตรัสรู้</span></p>
+    <div class="seals" aria-label="7 สัปดาห์"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span></div>
+    <div class="modes">
+      <div class="mode"><small>ส่องหน้าคู่มือการ์ตูน</small><strong>ดูแอนิเมชัน</strong></div>
+      <div class="mode real"><small>ส่องภาพถ่ายสถานที่จริง</small><strong>ดูวิดีโอจริง</strong></div>
+    </div>
+    <button class="cta" id="startBtn" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.2"/></svg>
+      เริ่มส่อง AR
+    </button>
+    <button class="textlink" id="listBtn" type="button">ดูวิดีโอทั้งหมดโดยไม่ใช้กล้อง</button>
+    <p class="fine" id="loadNote">กดเริ่มแล้วอนุญาตให้ใช้กล้อง · แนะนำเปิดใน Safari หรือ Chrome</p>
+  </div>
 </section>
 
 <section class="overlay" id="list" hidden>
