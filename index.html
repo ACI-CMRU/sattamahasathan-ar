@@ -226,7 +226,33 @@ const ASPECT = [1032/1834,1032/1834,1032/1834,1032/1834,1032/1834,1032/1834,1032
 
 const $ = (id) => document.getElementById(id);
 const vid = $("arvid");
-let current = -1, muted = false, sceneEl = null;
+let current = -1, muted = false, sceneEl = null, needTapForSound = false, soundUnlocked = false;
+
+// iPhone/Android only allow a video to play with sound after it has played
+// with sound once inside a tap. Do that on the start tap (and on any tap later
+// if the page was reloaded after a rotation), so every clip has sound at once.
+function unlockSound(){
+  if (soundUnlocked) return;
+  soundUnlocked = true;
+  const hadSrc = vid.getAttribute("src");
+  if (!hadSrc) vid.src = TARGETS[0].src;
+  vid.muted = false;
+  const p = vid.play();
+  if (tracking < 0) vid.pause(); // stop at once so nothing is heard on the cover
+  if (p && p.catch) p.catch((e) => { if (!e || e.name !== "AbortError") soundUnlocked = false; });
+  if (!hadSrc) current = -1;
+}
+function onAnyTap(e){
+  if (e && e.target && e.target.closest && e.target.closest("#soundBtn")) return;
+  unlockSound();
+  if (needTapForSound && !muted) {
+    needTapForSound = false; vid.muted = false;
+    if (tracking >= 0) { vid.play().catch(()=>{}); setStatus(statusFor(TARGETS[tracking])); }
+  }
+}
+document.addEventListener("pointerdown", onAnyTap, true);
+document.addEventListener("touchend", onAnyTap, true);
+function statusFor(t){ return "<b>" + (t.kind === "anim" ? "แอนิเมชัน" : "สถานที่จริง") + "</b> · " + label(t); }
 
 function label(t){ return "สัปดาห์ที่ " + t.week + " · " + WEEKS[t.week-1][0]; }
 
@@ -261,7 +287,11 @@ function onFound(i){
   $("t" + i).querySelector("a-video").setAttribute("visible","true");
   if (current !== i) { vid.src = t.src; vid.currentTime = 0; current = i; }
   vid.muted = muted;
-  vid.play().catch(() => { vid.muted = true; vid.play().catch(()=>{}); });
+  vid.play().catch(() => {
+    // the browser refused sound without a tap: play silently, the next tap anywhere turns sound on
+    vid.muted = true; vid.play().catch(()=>{}); needTapForSound = true;
+    setStatus("<b>แตะหน้าจอ 1 ครั้งเพื่อเปิดเสียง</b>");
+  });
   $("status").style.borderColor = t.kind === "anim" ? "var(--gold)" : "var(--cyan)";
   setStatus("<b>" + (t.kind === "anim" ? "แอนิเมชัน" : "สถานที่จริง") + "</b> · " + label(t));
   $("fullBtn").hidden = false;
@@ -286,13 +316,12 @@ function startAR(){
 }
 $("startBtn").addEventListener("click", () => {
   // unlock playback with sound inside the tap (required on iPhone)
-  vid.muted = true; vid.play().catch(()=>{}); vid.pause(); vid.muted = false;
+  unlockSound();
   startAR();
 });
 // came back from a rotation reload: resume scanning, sound off until tapped
 if (location.hash === "#scan") {
   history.replaceState(null, "", location.pathname);
-  muted = true; $("soundBtn").textContent = "เปิดเสียง";
   setTimeout(startAR, 0);
 }
 // Rotating the phone changes the camera frame's shape; MindAR keeps the old
@@ -320,6 +349,13 @@ $("stopBtn").addEventListener("click", () => {
   location.reload();
 });
 $("soundBtn").addEventListener("click", () => {
+  unlockSound();
+  if (needTapForSound) {
+    needTapForSound = false; muted = false; vid.muted = false; vid.play().catch(()=>{});
+    $("soundBtn").textContent = "ปิดเสียง";
+    if (tracking >= 0) setStatus(statusFor(TARGETS[tracking]));
+    return;
+  }
   muted = !muted; vid.muted = muted; $("soundBtn").textContent = muted ? "เปิดเสียง" : "ปิดเสียง";
 });
 $("fullBtn").addEventListener("click", () => { if (current >= 0) openPlayer(TARGETS[current].src, vid.currentTime); });
