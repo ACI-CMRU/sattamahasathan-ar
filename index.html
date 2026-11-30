@@ -120,6 +120,14 @@ h1{font-family:var(--display);font-weight:500;color:var(--gold);font-size:clamp(
 .logos img{height:34px;width:auto}
 .logos .seal{height:40px}
 .logos i{width:1px;height:26px;background:rgba(238,243,248,.25)}
+/* short phones (iPhone SE / 8): smaller logo, fewer credit lines so nothing overlaps */
+@media (max-aspect-ratio:1/1) and (max-height:740px){
+  .brand{width:min(58vw,240px);top:calc(40px + env(safe-area-inset-top,0px))}
+  .cover-body{gap:10px}
+  .fine,.credits .uni{display:none}
+  .cta{padding:13px 18px}
+  .mode{padding:9px 11px}
+}
 @media (min-aspect-ratio:1/1){
   .brand{left:auto;right:5vw;transform:none;top:calc(40px + env(safe-area-inset-top,0px));width:min(30vw,300px)}
   .credits{align-items:flex-start}
