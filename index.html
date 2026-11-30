@@ -6,8 +6,11 @@
 <title>สัตตมหาสถาน AR</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500&family=Noto+Sans+Thai:wght@400;600&display=swap">
-<script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+<link rel="preload" as="image" href="cover.jpg">
+<link rel="preload" as="image" href="img/logo-title.png">
+<!-- deferred so the cover paints before the 3D/AR libraries finish downloading -->
+<script defer src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
 <style>
 :root{
   /* layout: full-screen camera, gold-on-night-blue overlay panels like the printed guide */
@@ -23,6 +26,7 @@ html,body{margin:0;height:100%;background:var(--night);color:var(--text);font-fa
   padding:calc(24px + env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));
   background:radial-gradient(120% 80% at 50% 0%,#1b3350 0%,var(--night) 70%);text-align:center;z-index:20;overflow-y:auto}
 [hidden]{display:none!important}
+#list{justify-content:flex-start}
 h1{font-family:var(--display);font-weight:500;color:var(--gold);font-size:clamp(28px,8vw,44px);line-height:1.15;margin:0;text-wrap:balance}
 .sub{color:var(--gold-soft);margin:0;font-size:15px}
 .lead{max-width:34ch;color:var(--muted);margin:0;line-height:1.6}
@@ -248,8 +252,10 @@ function buildScene(){
 
 function setStatus(html){ $("status").innerHTML = html; }
 
+let tracking = -1;
 function onFound(i){
   const t = TARGETS[i];
+  tracking = i;
   document.querySelectorAll("a-video").forEach(v => v.setAttribute("visible","false"));
   $("t" + i).querySelector("a-video").setAttribute("visible","true");
   if (current !== i) { vid.src = t.src; vid.currentTime = 0; current = i; }
@@ -260,6 +266,7 @@ function onFound(i){
   $("fullBtn").hidden = false;
 }
 function onLost(i){
+  if (tracking === i) tracking = -1;
   if (current === i) { vid.pause(); }
   $("status").style.borderColor = "";
   setStatus("กำลังค้นหามาร์คเกอร์…");
@@ -270,7 +277,11 @@ function startAR(){
   $("intro").hidden = true; $("hud").hidden = false; $("topbar").hidden = false;
   setStatus("กำลังโหลดระบบจับภาพ…");
   wasPortrait = innerHeight > innerWidth;
-  buildScene();
+  // the AR libraries load after the cover; wait for them before building the scene
+  (function whenReady(){
+    if (window.AFRAME && AFRAME.systems && AFRAME.systems["mindar-image-system"]) buildScene();
+    else setTimeout(whenReady, 100);
+  })();
 }
 $("startBtn").addEventListener("click", () => {
   // unlock playback with sound inside the tap (required on iPhone)
@@ -322,7 +333,14 @@ function openPlayer(src, at){
     else if (p.webkitEnterFullscreen) p.webkitEnterFullscreen();
   } catch(e){}
 }
-$("closePlayer").addEventListener("click", () => { const p = $("playerVideo"); p.pause(); $("player").hidden = true; });
+$("closePlayer").addEventListener("click", () => {
+  const p = $("playerVideo"); p.pause(); $("player").hidden = true;
+  // back in AR with the marker still in view: carry on from the same point
+  if (tracking >= 0 && tracking === current) {
+    vid.currentTime = p.currentTime; vid.muted = muted; vid.play().catch(()=>{});
+    $("fullBtn").hidden = false;
+  }
+});
 
 function fillGrid(){
   TARGETS.forEach((t) => {
