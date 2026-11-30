@@ -16,7 +16,9 @@
   color-scheme:dark;
 }
 html,body{margin:0;height:100%;background:var(--night);color:var(--text);font-family:var(--body);overflow:hidden}
-#scene-wrap{position:fixed;inset:0}
+#scene-wrap{position:fixed;top:0;left:0;width:100vw;height:100vh;height:100dvh;overflow:hidden;background:#000}
+#scene-wrap a-scene{position:absolute;top:0;left:0;width:100%;height:100%}
+#scene-wrap video{object-fit:cover}
 .overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
   padding:calc(24px + env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));
   background:radial-gradient(120% 80% at 50% 0%,#1b3350 0%,var(--night) 70%);text-align:center;z-index:20;overflow-y:auto}
@@ -114,7 +116,7 @@ function label(t){ return "สัปดาห์ที่ " + t.week + " · " + 
 
 function buildScene(){
   const wrap = $("scene-wrap");
-  let html = '<a-scene mindar-image="imageTargetSrc: targets.mind; maxTrack: 1; uiScanning: no; uiLoading: no; filterMinCF: 0.0001; filterBeta: 0.001" color-space="sRGB" renderer="colorManagement: true; physicallyCorrectLights: true" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false" embedded style="position:absolute;inset:0">';
+  let html = '<a-scene mindar-image="imageTargetSrc: targets.mind; maxTrack: 1; uiScanning: no; uiLoading: no; uiError: no" color-space="sRGB" renderer="colorManagement: true" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false" embedded>';
   html += '<a-camera position="0 0 0" look-controls="enabled: false"></a-camera>';
   for (let i = 0; i < TARGETS.length; i++) {
     // video plane: full marker width, 16:9, centred on the marker
@@ -174,6 +176,11 @@ function openPlayer(src, at){
   vid.pause();
   const p = $("playerVideo"); p.src = src; p.currentTime = at || 0;
   $("player").hidden = false; p.play().catch(()=>{});
+  // iPhone: only the native player can go full screen
+  try {
+    if (p.requestFullscreen) p.requestFullscreen().catch(()=>{});
+    else if (p.webkitEnterFullscreen) p.webkitEnterFullscreen();
+  } catch(e){}
 }
 $("closePlayer").addEventListener("click", () => { const p = $("playerVideo"); p.pause(); $("player").hidden = true; });
 
