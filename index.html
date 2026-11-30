@@ -238,6 +238,9 @@ for (let i = 0; i < 7; i++) TARGETS.push({ week: i + 1, kind: "real", src: "vide
 // aspect (height/width) of each marker image, so the video sits on the picture
 const ASPECT = [1032/1834,1032/1834,1032/1834,1032/1834,1032/1834,1032/1834,1032/1834, 1024/917,1024/917,1024/917,1024/917,1024/917,1024/917, 1024/1834];
 
+// clips saved by an earlier version that preloaded them: free that space
+try { if ("caches" in window) caches.delete("satta-clips-v1").catch(()=>{}); } catch (e) {}
+
 const $ = (id) => document.getElementById(id);
 const vid = $("arvid");
 let current = -1, muted = false, sceneEl = null, needTapForSound = false, soundUnlocked = false;
